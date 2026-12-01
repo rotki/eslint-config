@@ -7,7 +7,7 @@ jsdoc with tsdoc). The main consumer is the rotki frontend (`rotki/rotki`, `fron
 it through its pnpm catalog.
 
 This file is the maintenance guide for humans and coding agents. `CONTRIBUTING.md` covers the
-contributor-facing basics (commit style, linting, pull requests).
+contributor-facing basics (setup, the checks to run, commit style, pull requests).
 
 ## Toolchain
 

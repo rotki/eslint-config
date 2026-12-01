@@ -1,146 +1,73 @@
-# Contribution Guide
+# Contributing to @rotki/eslint-config
 
-Thank you for considering contributing to `@rotki/eslint-config`! We welcome all kinds of contributions, from code to documentation, and everything in between. This guide will help you get started with contributing to our project.
+How to set up the repository, check a change, try it in a consumer, and write commits and pull requests.
+The rules for the code itself, the checks each kind of change needs, upstream syncs, dependency updates and
+releases are in [AGENTS.md](./AGENTS.md), which applies to people as much as to agents.
 
-## Prerequisites
+This package is one of several rotki frontend repositories. The
+[rotki docs](https://docs.rotki.com/contribution-guides/vue-typescript#repositories) describe how they fit
+together, the Vue and TypeScript conventions they share, and the dependency policy.
 
-Before you start contributing, make sure you have the following tools installed:
+## Setup
 
-- **Node.js** 24, the version in `.nvmrc`. For ease of setup we recommend the usage of [`nvm`](https://github.com/nvm-sh/nvm) (`nvm use`).
-- **pnpm** 12, the version pinned in `package.json` under `packageManager`. The simplest way to get it is:
+Requirements:
 
-  `corepack enable`
-
-Maintainers and coding agents should also read [AGENTS.md](./AGENTS.md), which covers tests and snapshots, checking changes against the rotki frontend, upstream syncs, dependency updates and releases in detail.
-
-## Getting Started
-
-Before you start contributing, make sure you read our contribution guide to understand what we expect from a contribution.
-
-### Guidelines for Vue and TypeScript
-
-We use Vue and TypeScript in our project. Please familiarize yourself with our style and structure guidelines to ensure consistency across the codebase.
-
-**[Vue TypeScript Guide](https://docs.rotki.com/contribution-guides/vue-typescript.html#vue)**
-
-This guide provides detailed instructions and best practices for working with Vue and TypeScript in our project. Please make sure you follow these guidelines when contributing to our codebase.
-
-### Managing Dependencies
-
-Proper dependency management is crucial for maintaining a healthy codebase. Please refer to the section on dependencies for more details.
-
-**[Dependencies Guide](https://docs.rotki.com/contribution-guides/vue-typescript.html#dependencies)**
-
-This section outlines how to add, update, and manage dependencies in our project. Understanding and following these rules will help us avoid common pitfalls associated with dependencies.
-
-## Commit Style
-
-We use Conventional Commits as our commit style to ensure consistent and descriptive commit messages. This helps in automatically generating changelogs, determining the nature of changes (major, minor, patch), and for generally keeping our project's history clean and readable.
-
-### Conventional Commits
-
-A specification for adding human and machine-readable meaning to commit messages. The commit message should be structured as follows:
-
-```text
-<type>[optional scope]: <description>
-
-[optional body]
-[optional footer(s)]
-```
-
-**Types**:
-
-- `feat`: Introduces a new feature.
-- `fix`: Patches a bug in the codebase.
-- `docs`: Documentation-only changes.
-- `chore`: Maintenance tasks like tooling updates, dependencies, etc.
-- `test`: Adding or modifying test cases.
-- `refactor`: Code refactoring without behavior changes.
-- `ci`: Modifications to CI configuration files and scripts.
-
-#### Reverting and Breaking Changes
-
-- If your commit reverts a previous commit, add `revert: ` before the type. E.g., `revert: feat(pencil): add 'graphiteWidth' option`.
-- Breaking changes should start with `feat!` or `fix!`.
-
-**Examples**:
-
-```text
-feat: add support for new configuration
-fix: properly validate directory names
-feat!: change input and output format
-```
-
-### Changelog Generation
-
-Ensure that any changes that should be included in the change log are properly prefixed with `feat:` or `fix:`.
-By following these guidelines, you will help ensure that our project remains maintainable and understandable for everyone involved.
-
-## Linting
-
-We use `@rotki/eslint-config` for linting to ensure code quality and consistency. Please make sure your code adheres to the project's linting rules before submitting a pull request.
-
-### Running Linting
-
-To run the linter, use the following command:
+- The Node version in `.nvmrc` (24); `engines` rejects other majors.
+- pnpm 12. Run `corepack enable` once and the version pinned in `packageManager` is picked up
+  automatically.
+- Docker and [uv](https://docs.astral.sh/uv/) only if you change `.github/workflows/`, for
+  `pnpm run lint:workflows`.
 
 ```sh
+pnpm install --frozen-lockfile
+pnpm run build
+```
+
+Build before anything else, and again after every source change. `pnpm run lint` loads this repository's
+own config from the built `dist/` and fails without it. The tests lint their fixtures with `dist/` too:
+with a stale build they test old code, and with no build they delete the expected outputs and still pass.
+
+Use pnpm for everything (`pnpm dlx` instead of `npx`). pnpm refuses packages published less than 7 days
+ago (`minimumReleaseAge`); if an install fails on a fresh release, wait or pick an older version.
+`@rotki/eslint-plugin` is exempt.
+
+## Checking a change
+
+```sh
+pnpm run build
+pnpm run typecheck
+pnpm exec vitest run
 pnpm run lint
 ```
 
-### Fixing Linting Issues
+CI runs the same steps, plus commitlint and, when workflows change, actionlint and zizmor.
 
-If you encounter any linting issues, you can attempt to auto-fix them using:
+- `pnpm exec vitest run -u` updates the snapshots in `test/__snapshots__/` and `fixtures/output/`. Read
+  every changed snapshot before you commit it: each change must be explained by your commit.
+- `pnpm run dev` rebuilds on save and opens `@eslint/config-inspector`, which shows the resolved config
+  and the rules each file gets.
+- A change that can alter lint results (a rule, an option default, a plugin update) also needs checking
+  against the rotki frontend. AGENTS.md, "Checking a change against the rotki frontend", has the steps.
+  For a quick look in any consumer, see
+  [trying an unreleased package build](https://docs.rotki.com/contribution-guides/vue-typescript#trying-an-unreleased-package-build-in-a-consumer).
 
-```sh
-pnpm run lint --fix
-```
+The layout of `src/`, and how to change a rule or add a config, are in AGENTS.md.
 
-Ensure that your code passes all linting checks before submitting your pull request. Proper linting helps maintain readability and reduces potential errors in the codebase.
+## Commits and pull requests
 
-### Making a Pull Request
-
-Make sure that the project builds successfully and that the linter reports no errors.
-For linter warnings you should strive to make sure that you changes do not increase them.
-
-## Releases
-
-We use `bumpp` to handle versioning for our releases, following Semantic Versioning principles. The release process involves updating the version and pushing a tag to trigger the release flow.
-
-### Semantic Versioning
-
-We follow [Semantic Versioning](https://semver.org/) to label our releases. The version number is of the format `MAJOR.MINOR.PATCH`:
-
-- **MAJOR**: Incompatible API changes
-- **MINOR**: Added functionality in a backwards-compatible manner
-- **PATCH**: Backwards-compatible bug fixes
-
-### Steps for Releasing
-
-1. **Update Version**: Use `bumpp` to update the project version.
-
-   ```sh
-   pnpm run release
-   ```
-
-   Follow the prompts to select the appropriate version bump (e.g., patch, minor, major) based on the nature of the changes. This bumps `package.json`, commits `chore: release vX.Y.Z` and creates the tag locally without pushing.
-
-2. **Push Tag**: Push the release commit and the tag to `rotki/eslint-config` to trigger the release flow.
-
-   ```sh
-   git push <rotki-remote> main --follow-tags
-   ```
-
-3. **Approve the publish**: The tag creates the GitHub release with generated notes, then waits for a maintainer to approve the `npm` environment before publishing to npm.
-
-See the Releasing section of [AGENTS.md](./AGENTS.md) for verification steps and how versions are chosen.
-
-> [!NOTE]
->
-> Rules that report new errors by default are a breaking change for consumers. Avoid them in minor or patch releases.
+- Conventional commits with the types `@commitlint/config-conventional` accepts: `type(scope): subject`,
+  imperative, lower case, no trailing period. commitlint checks this in the `commit-msg` hook and in CI.
+- The GitHub release notes are generated from the `feat` and `fix` subjects, so make each subject say what
+  changes for someone linting with this config. A change that makes consumers' lint report new errors is
+  usually a `feat!` with a `BREAKING CHANGE:` footer; AGENTS.md, "Versioning", says where the line is.
+- Explain in the body why a rule is configured differently from upstream, and how many reports a rule
+  change produced on the rotki frontend.
+- Each commit stands alone: it builds, typechecks and passes the tests, with its own snapshot changes.
+- The pre-commit hook runs `eslint --fix` on the staged files. Do not skip it with `--no-verify`.
+- A commit made by an AI agent ends with the `LLM-Model:` and `Harness:` trailers described in AGENTS.md.
+- A pull request targets `main` and is based on the latest `main`. Say what changed, why, and which checks
+  you ran.
 
 ## Contact
 
-If you have any questions or need assistance, feel free to reach out to the [maintainers](https://discord.rotki.com) or open an issue on our repository.
-
-Happy coding!
+Questions go to the [rotki Discord](https://discord.rotki.com) or an issue on this repository.
